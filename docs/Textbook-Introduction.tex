@@ -1,0 +1,181 @@
+\documentclass[11pt,a4paper]{article}
+% Standalone source: compile twice with pdflatex.
+% Standard Computer Modern Type 1 maps also work in minimal TeX installations.
+\ifdefined\pdfmapfile
+\pdfmapfile{=cm.map}
+\pdfmapfile{+cmextra.map}
+\pdfmapfile{+latxfont.map}
+\pdfmapfile{+symbols.map}
+\fi
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,tabularx,array}
+\usepackage[a4paper,top=24mm,bottom=25mm,left=25mm,right=25mm,headheight=15pt]{geometry}
+\usepackage{microtype,xcolor,fancyhdr,titlesec,enumitem,tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc,patterns,decorations.pathreplacing}
+\pgfplotsset{compat=1.18,every axis/.append style={font=\small,
+  tick label style={font=\footnotesize},label style={font=\small},
+  axis line style={black!60}, grid=major, grid style={black!10},
+  legend style={font=\small,draw=none},width=.86\linewidth,height=5.8cm}}
+\definecolor{ink}{HTML}{172C43}
+\definecolor{teal}{HTML}{137A80}
+\definecolor{ochre}{HTML}{B36C35}
+\definecolor{muted}{HTML}{536273}
+\usepackage[colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal,breaklinks=true]{hyperref}
+\usepackage{url}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5.5pt plus 1pt}
+\setlength{\textfloatsep}{11pt}
+\setlength{\intextsep}{11pt}
+\setlist[itemize]{leftmargin=*,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=*,itemsep=3pt,topsep=3pt}
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection}{.75em}{}
+\titleformat{\subsection}{\large\bfseries\color{teal}}{\thesubsection}{.65em}{}
+\titlespacing*{\section}{0pt}{16pt plus 2pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt plus 1pt}{4pt}
+\newtheorem{proposition}{Proposition}[section]
+\theoremstyle{definition}
+\newtheorem{example}{Worked example}[section]
+\newtheorem{definition}{Definition}[section]
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\trans}{^{\mathsf T}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\note}[2]{%
+  \par\smallskip\noindent\textcolor{teal}{\rule{\linewidth}{0.8pt}}%
+  \par\textbf{\color{ink}#1.}\ #2\par\noindent\textcolor{teal}{\rule{\linewidth}{0.5pt}}\par\smallskip}
+\raggedbottom
+\emergencystretch=2em
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}\textsc{Mathematical study notes}}
+\fancyhead[R]{\small\color{muted}\shorttitle}
+\fancyfoot[L]{\small\color{muted} Repository companion}
+\fancyfoot[R]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{.35pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\newcommand{\shorttitle}{ESN and NVAR}
+\hypersetup{pdftitle={Learning the evolution of chaotic systems},pdfauthor={Adam James Sheppard}}
+
+\begin{document}
+\thispagestyle{empty}
+\vspace*{10mm}
+{\color{teal}\rule{\linewidth}{2.2pt}}\par
+\vspace{8mm}
+{\large\textsc{\color{muted} Mathematical study notes}}\par
+\vspace{12mm}
+{\fontsize{31}{37}\selectfont\bfseries\color{ink} Learning the evolution of chaotic systems\par}
+\vspace{4mm}
+{\Large\color{muted} Reservoir computing, polynomial autoregression and the distinction between forecasting and assimilation\par}
+\vspace{12mm}
+{\large Adam James Sheppard\par}
+{\small Repository companion \quad / \quad December 2026\par}
+\vspace{12mm}
+\begin{center}
+\color{ink}\Large
+\[
+\widehat u_{n+1}=W_{\rm out}\phi(u_n,u_{n-1},\ldots).
+\]
+\end{center}
+\vspace{5mm}
+\noindent\textbf{\color{teal}Scope.} Develops two data-driven approximations to a nonlinear flow map, explains the chronological evaluation of the repository's baseline script, and identifies where data assimilation would enter a more general problem.
+\vfill
+{\small\color{muted}\textbf{Repository}\par
+\href{https://github.com/AdamJamesSheppard/Echo-State-Networks-Nonlinear-Vector-Autoregression-and-Data-Assimilation-for-Chaotic-Systems}{\texttt{GitHub repository}}\par
+\vspace{2mm}
+This introductory monograph is an educational companion to the code and research record. Analytic examples and previously reported numerical observations are identified separately. No new scientific qualification is implied.}
+\par\vspace{5mm}{\color{teal}\rule{\linewidth}{0.8pt}}
+\clearpage
+\tableofcontents
+\clearpage
+
+\section{From a differential equation to a prediction problem}
+Consider $\dot u=f(u)$ with $u\in\R^d$. Provided solutions exist and are unique over a time step $h$, the flow map $\Phi_h$ sends $u(t)$ to $u(t+h)$. The semigroup property $\Phi_{s+h}=\Phi_s\circ\Phi_h$ follows from uniqueness for autonomous equations. A numerical solver approximates this map using knowledge of $f$; a data-driven method estimates a map from pairs of successive observations. For the Lorenz equations the polynomial vector field gives a natural opportunity to compare linear and nonlinear features against an accurately integrated trajectory.
+
+The distinction between observations and states matters. If $y_n=Hu_n+\varepsilon_n$ with a non-injective $H$, then $y_n$ alone need not determine $u_{n+1}$. Delay coordinates can provide information about the unobserved components, but reconstructibility needs assumptions about the dynamics and observation map. The current baseline has access to the full reference state and predicts the next state from an observed history.
+
+\section{Ridge regression and nonlinear autoregression}
+Let $v_n=(u_n\trans,u_{n-1}\trans)\trans\in\R^{2d}$. For degree two nonlinear vector autoregression (NVAR), define $\phi(v)=(1,v_1,\ldots,v_m,v_1^2,v_1v_2,\ldots,v_m^2)\trans$, with $m=2d$, using each unordered pair once. The feature dimension is
+\[
+ 1+m+\frac{m(m+1)}2.
+\]
+For $d=3$ this is $28$. Linear autoregression retains only the constant and first-degree entries. NVAR is closely connected to next-generation reservoir computing \cite{gauthier}.
+
+Arrange the feature columns into $X\in\R^{q\times N}$ and targets into $Y\in\R^{d\times N}$. The ridge objective is
+\[
+ J(W)=\norm{Y-WX}_F^2+\lambda\norm W_F^2,\quad\lambda>0.
+\]
+Differentiation yields $W(XX\trans+\lambda I)=YX\trans$. The matrix $XX\trans+\lambda I$ is positive definite, as $a\trans(XX\trans+\lambda I)a=\norm{X\trans a}^2+\lambda\norm a^2>0$ for nonzero $a$. Hence there is a unique global minimiser, evaluated using a linear solve rather than an explicit inverse. An unpenalised intercept can be treated separately.
+
+\begin{example}
+For the scalar autonomous equation $\dot x=x-x^2$, a first-order expansion gives $x(t+h)=x+h(x-x^2)+O(h^2)$ for bounded smooth solutions. A model with features $(1,x,x^2)$ can represent the entire first-order approximation. A linear fit cannot generally represent the quadratic term. This explains why including products can be beneficial when the underlying vector field is polynomial, but does not imply exact representation of a finite-time nonlinear flow.
+\end{example}
+
+\section{Echo state networks}
+An echo state network uses a fixed recurrent transformation of the input before training a linear readout. With $r_n\in\R^q$ and leak $0<\alpha\le1$, a common recurrence is
+\[
+r_{n+1}=(1-\alpha)r_n+\alpha\tanh(Ar_n+Bu_n+b).
+\]
+The readout is fitted using ridge regression on reservoir states and optional direct inputs. If $\norm A_2<1$, two reservoir states driven by the same inputs satisfy
+\[
+\norm{r_{n+1}-r'_{n+1}}
+\le(1-\alpha+\alpha\norm A_2)\norm{r_n-r'_n}.
+\]
+This follows from the componentwise Lipschitz property of $\tanh$ and the triangle inequality. It is a sufficient condition for forgetting the initial reservoir state. A spectral radius below one alone does not prove that bound for an arbitrary nonnormal matrix. Washout reduces the initial-state transient empirically.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Latex,node distance=13mm,
+ b/.style={draw=ink,rounded corners,fill=teal!6,minimum height=10mm,align=center,font=\small}]
+\node[b] (u) {Observed history\\$u_n,u_{n-1},\ldots$};
+\node[b,right=of u,yshift=10mm] (n) {Polynomial\\features};
+\node[b,right=of u,yshift=-10mm] (r) {Fixed recurrent\\reservoir};
+\node[b,right=25mm of u,xshift=37mm] (w) {Ridge readout\\$\widehat u_{n+1}$};
+\draw[->,thick,teal] (u)--(n); \draw[->,thick,teal] (u)--(r);
+\draw[->,thick,teal] (n)--(w); \draw[->,thick,teal] (r)--(w);
+\end{tikzpicture}
+\caption{Two different transformations of the observed history, followed by a fitted linear mapping. The diagram represents alternative models.}
+\end{figure}
+
+\section{What the numerical comparison establishes}
+The maintained script \path{forecast_baselines.py} generates a reference Lorenz trajectory using DOP853, splits the series chronologically, and estimates scaling quantities on the training segment. Two lags are used in autoregression; the ESN configuration includes a washout and fixed random seed. The prediction horizon is one sample. The following numbers are the recorded results from the earlier baseline update, rather than a new experiment for this chapter.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[ymode=log,ybar,bar width=18pt,ymin=0.0001,ymax=1,
+ylabel={One-step RMSE},symbolic x coords={Persistence,Linear,NVAR,ESN},
+xtick=data,enlarge x limits=.21,log origin=infty]
+\addplot[fill=teal!75,draw=ink] coordinates {(Persistence,.6651189) (Linear,.05857537) (NVAR,.00015519618) (ESN,.00498628966)};
+\end{axis}
+\end{tikzpicture}
+\caption{Previously reported error from the fixed Lorenz benchmark. The vertical axis is logarithmic.}
+\end{figure}
+
+\clearpage
+\section{Why one-step evaluation and long rollouts differ}
+Let $\widehat\Phi$ approximate $\Phi$ and suppose $\Phi$ is Lipschitz on a region containing the relevant states with constant $L$. If $\norm{\widehat\Phi(v)-\Phi(v)}\le\epsilon$, autonomous errors have a bound
+\[
+e_{n+1}\le L e_n+\epsilon,\qquad
+e_n\le L^n e_0+\epsilon\sum_{k=0}^{n-1}L^k.
+\]
+In one-step forecasts the input is the next observed history, so this autonomous error recursion is repeatedly reset. A small one-step RMSE therefore gives no automatic assurance about the duration for which a learned autonomous trajectory remains close to a chaotic reference. Valid evaluation of the latter would also consider the invariant distribution, finite-time predictability and statistical properties over separate initial conditions.
+
+\section{Assimilation as inference}
+Where measurements are incomplete, use a forecast distribution $p(u_n\mid y_{1:n-1})$. Bayes' formula gives $p(u_n\mid y_{1:n})\propto p(y_n\mid u_n)p(u_n\mid y_{1:n-1})$. This inference problem requires a noise model and an observation operator; a predictor can supply a forecast model but does not perform the assimilation by itself.
+
+\section{Repository record and corrections}
+The maintained baseline script provides a reproducible chronological comparison against persistence and linear autoregression, including training-only scaling and correctly aligned targets. Two targeted tests were reported passing in the prior update. The historical notebook includes older predictor--corrector and alignment issues; it remains as an archive and its reported results should not be treated as equivalent to those from the maintained script. The chapter adds the mathematical interpretation of the models, an error comparison and the conditions limiting the conclusion. No new training, autonomous validation or assimilation experiment was undertaken for the chapter.
+
+\begin{thebibliography}{99}
+\bibitem{gauthier} D. J. Gauthier, E. Bollt, A. Griffith and W. A. S. Barbosa (2021). Next generation reservoir computing. \emph{Nature Communications}, 12, 5564. \href{https://doi.org/10.1038/s41467-021-25801-2}{DOI: 10.1038/s41467-021-25801-2.}
+\bibitem{mackey} M. C. Mackey and L. Glass (1977). Oscillation and chaos in physiological control systems. \emph{Science}, 197, 287--289. \href{https://doi.org/10.1126/science.267326}{DOI: 10.1126/science.267326.}
+\bibitem{lorenz} E. N. Lorenz (1963). Deterministic nonperiodic flow. \emph{Journal of the Atmospheric Sciences}, 20, 130--141. \href{https://journals.ametsoc.org/view/journals/atsc/20/2/1520-0469_1963_020_0130_dnf_2_0_co_2.xml}{Original article.}
+\bibitem{scipy} SciPy documentation. \emph{solve\_ivp}: adaptive numerical initial-value solvers, including DOP853. \url{https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html}.
+\end{thebibliography}
+\end{document}

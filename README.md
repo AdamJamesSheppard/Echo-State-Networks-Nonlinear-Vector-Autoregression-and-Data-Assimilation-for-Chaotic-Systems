@@ -53,3 +53,9 @@ python -m unittest test_forecast_baselines.py
 This is a single, synthetic, rolling one-step evaluation using observed history. No conclusion about autonomous long-horizon forecasting, four-dimensional variational assimilation, or the superiority of a particular model across dynamical systems follows from it. The notebook's original comparisons should be considered historical until independently rebuilt. See Gauthier et al. (2021), [Next generation reservoir computing](https://doi.org/10.1038/s41467-021-25801-2).
 
 Measured one-step RMSE on the fixed synthetic experiment: persistence 0.6651, linear 0.05858, quadratic NVAR 0.0001552, ESN 0.004986. NVAR is the strongest of these *specific* one-step candidates. This is evidence for prioritising the simple explicit polynomial representation in a new qualification study, not for extrapolating superiority to different systems or autonomous rollout.
+
+## Mathematical textbook introduction
+
+[Read the mathematical introduction (PDF)](docs/Textbook-Introduction.pdf) · [LaTeX source](docs/Textbook-Introduction.tex).
+
+The companion develops the mathematical foundations, worked examples, figures, implementation changes and limitations.
