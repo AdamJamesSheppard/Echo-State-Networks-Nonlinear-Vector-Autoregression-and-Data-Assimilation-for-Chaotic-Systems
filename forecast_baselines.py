@@ -88,8 +88,14 @@ def main():
     for name,p in preds.items(): axes[0].plot(t[indices[:n]],p[:n,0],label=name,alpha=.8)
     axes[0].set(title="Aligned one-step forecasts",xlabel="Time",ylabel="x component")
     axes[0].legend(fontsize=7)
-    axes[1].barh(list(report),list(report.values()))
-    axes[1].set(xlabel="RMSE across three components",title="Same held-out samples")
+    names=list(report); values=list(report.values())
+    axes[1].scatter(values,names,s=55,color="#276c97")
+    axes[1].set_xscale("log")
+    axes[1].set_xlim(min(values)/2,max(values)*3)
+    axes[1].grid(axis="x",which="both",alpha=.2)
+    for i,value in enumerate(values):
+        axes[1].annotate(f"{value:.3g}",(value,i),xytext=(5,0),textcoords="offset points",va="center",fontsize=8)
+    axes[1].set(xlabel="RMSE (log scale)",title="Same held-out samples")
     fig.savefig("forecast_baselines.svg");plt.close(fig)
     print(report)
 
