@@ -52,7 +52,7 @@
 \emergencystretch=2em
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\color{muted}\textsc{Mathematical study notes}}
+\fancyhead[L]{\small\color{muted}\textsc{Applied mathematics}}
 \fancyhead[R]{\small\color{muted}\shorttitle}
 \fancyfoot[L]{\small\color{muted} Repository companion}
 \fancyfoot[R]{\small\color{muted}\thepage}
@@ -62,19 +62,31 @@
 \newcommand{\shorttitle}{ESN and NVAR}
 \hypersetup{pdftitle={Learning the evolution of chaotic systems},pdfauthor={Adam James Sheppard}}
 
+\setcounter{tocdepth}{1}
+\makeatletter
+\renewcommand*\l@section{\@dottedtocline{1}{0em}{3.25em}}
+\makeatother
+\widowpenalty=8000
+\clubpenalty=8000
+\usepackage{listings}
+\lstset{basicstyle=\footnotesize\ttfamily,breaklines=true,columns=fullflexible,keepspaces=true,frame=leftline,rulecolor=\color{teal}}
+\newcounter{unit}
+\renewcommand{\thesection}{\arabic{unit}.\arabic{section}}
+\renewcommand{\theHsection}{\arabic{unit}.\arabic{section}}
+\newcommand{\unitstart}[1]{\clearpage\stepcounter{unit}\setcounter{section}{0}\phantomsection\addcontentsline{toc}{part}{\arabic{unit}\quad #1}{\color{teal}\large\bfseries Chapter \arabic{unit}\par}{\color{ink}\LARGE\bfseries #1\par}\medskip}
 \begin{document}
 \thispagestyle{empty}
 \vspace*{10mm}
 {\color{teal}\rule{\linewidth}{2.2pt}}\par
 \vspace{8mm}
-{\large\textsc{\color{muted} Mathematical study notes}}\par
+{\large\textsc{\color{muted} Applied mathematics}}\par
 \vspace{12mm}
-{\fontsize{31}{37}\selectfont\bfseries\color{ink} Learning the evolution of chaotic systems\par}
+{\raggedright\hyphenpenalty=10000\fontsize{31}{37}\selectfont\bfseries\color{ink} Learning the evolution of chaotic systems\par}
 \vspace{4mm}
 {\Large\color{muted} Reservoir computing, polynomial autoregression and the distinction between forecasting and assimilation\par}
 \vspace{12mm}
 {\large Adam James Sheppard\par}
-{\small Repository companion \quad / \quad December 2026\par}
+{\small Second edition \quad / \quad December 2026\par}
 \vspace{12mm}
 \begin{center}
 \color{ink}\Large
@@ -88,11 +100,12 @@
 {\small\color{muted}\textbf{Repository}\par
 \href{https://github.com/AdamJamesSheppard/Echo-State-Networks-Nonlinear-Vector-Autoregression-and-Data-Assimilation-for-Chaotic-Systems}{\texttt{GitHub repository}}\par
 \vspace{2mm}
-This introductory monograph is an educational companion to the code and research record. Analytic examples and previously reported numerical observations are identified separately. No new scientific qualification is implied.}
+Each chapter links to the implementation it discusses. Worked calculations are distinguished from results obtained with the software. The numerical experiments use the assumptions stated in their respective chapters.}
 \par\vspace{5mm}{\color{teal}\rule{\linewidth}{0.8pt}}
 \clearpage
 \tableofcontents
-\clearpage
+\unitstart{Learning the Lorenz flow}
+\href{https://github.com/AdamJamesSheppard/Echo-State-Networks-Nonlinear-Vector-Autoregression-and-Data-Assimilation-for-Chaotic-Systems}{Implementation and project record on GitHub}
 
 \section{From a differential equation to a prediction problem}
 Consider $\dot u=f(u)$ with $u\in\R^d$. Provided solutions exist and are unique over a time step $h$, the flow map $\Phi_h$ sends $u(t)$ to $u(t+h)$. The semigroup property $\Phi_{s+h}=\Phi_s\circ\Phi_h$ follows from uniqueness for autonomous equations. A numerical solver approximates this map using knowledge of $f$; a data-driven method estimates a map from pairs of successive observations. For the Lorenz equations the polynomial vector field gives a natural opportunity to compare linear and nonlinear features against an accurately integrated trajectory.
@@ -157,7 +170,7 @@ xtick=data,enlarge x limits=.21,log origin=infty]
 \caption{Previously reported error from the fixed Lorenz benchmark. The vertical axis is logarithmic.}
 \end{figure}
 
-\clearpage
+
 \section{Why one-step evaluation and long rollouts differ}
 Let $\widehat\Phi$ approximate $\Phi$ and suppose $\Phi$ is Lipschitz on a region containing the relevant states with constant $L$. If $\norm{\widehat\Phi(v)-\Phi(v)}\le\epsilon$, autonomous errors have a bound
 \[
@@ -172,10 +185,678 @@ Where measurements are incomplete, use a forecast distribution $p(u_n\mid y_{1:n
 \section{Repository record and corrections}
 The maintained baseline script provides a reproducible chronological comparison against persistence and linear autoregression, including training-only scaling and correctly aligned targets. Two targeted tests were reported passing in the prior update. The historical notebook includes older predictor--corrector and alignment issues; it remains as an archive and its reported results should not be treated as equivalent to those from the maintained script. The chapter adds the mathematical interpretation of the models, an error comparison and the conditions limiting the conclusion. No new training, autonomous validation or assimilation experiment was undertaken for the chapter.
 
+
+\section{Why does a quadratic model fit so well?}
+Fix $z$ and consider $(x,y)=(1,1),(1,-1),(-1,1),(-1,-1)$. The alternating sum $g(1,1)-g(1,-1)-g(-1,1)+g(-1,-1)$ vanishes for every affine function. For $g=xy$ it equals four. Hence an affine model cannot represent the vertical derivative everywhere.
+\subsection{The first omitted term}
+Along a smooth trajectory,
+\[
+ z(t+h)=z+h(xy-\beta z)+\tfrac12h^2[\sigma(y-x)y+x(x(\rho-z)-y)-\beta(xy-\beta z)]+O(h^3).
+\]
+The bracket contains $-x^2z$. Quadratic regression in the current state generally misses this cubic contribution. Lagged features can still carry extra information because earlier states are nonlinear functions of the present state along an invertible flow.
+\subsection{Worked dimension check}
+Three components and two delays give six coordinates. Their six squares and fifteen distinct cross-products give 21 extra features. The script creates 27 columns and handles the intercept through centring. Adding a column of ones to a centred design produces a zero column. Standardisation then requires a rule for zero scale.
+
+
+\section{Practical investigation}
+Run these cells from the root of the linked project. The accompanying \href{https://github.com/AdamJamesSheppard/Echo-State-Networks-Nonlinear-Vector-Autoregression-and-Data-Assimilation-for-Chaotic-Systems/blob/main/Tutorial.ipynb}{Jupyter notebook} includes the rendered plot and regression checks.
+
+\subsection{Prediction and initial conditions}
+A delay vector should contain only observations available when the forecast is issued. Trace the first target using a sequence whose entries are their own time indices.
+
+\begin{lstlisting}
+import sys, subprocess, tempfile
+from pathlib import Path
+import numpy as np
+import matplotlib.pyplot as plt
+from forecast_baselines import trajectory,lagged,evaluate,polynomial
+X,Y,k=lagged(np.arange(18).reshape(6,3))
+print(X[0],Y[0],k[0])
+assert X[0].max()<Y[0].min()
+print("Quadratic features before intercept",polynomial(X).shape[1])
+\end{lstlisting}
+Recorded output
+\begin{lstlisting}
+[3 4 5 0 1 2] [6 7 8] 2
+Quadratic features before intercept 27
+\end{lstlisting}
+
+\subsection{Constructing the figure}
+Use one reference trajectory and compare the Euclidean error at each target time. An isolated peak may dominate the average squared error.
+
+\begin{lstlisting}
+fig,ax=plt.subplots(figsize=(8,4),layout="constrained")
+t,u=trajectory()
+k,y,pred=evaluate(u)
+for name,a in pred.items():
+    ax.semilogy(t[k],np.linalg.norm(a-y,axis=1),label=name,alpha=.8)
+ax.set(xlabel="Target time",ylabel="State error")
+ax.legend(fontsize=8)
+ax.grid(alpha=.2)
+plt.show()
+\end{lstlisting}
+
+\subsection{Checking the result}
+Move the split. Each change alters both the amount of training data and which states appear in the test interval.
+
+\begin{lstlisting}
+for split in [2000,2400,2800]:
+    k,y,p=evaluate(u,split=split)
+    assert k.min()>=split
+    print(split,{name:float(np.sqrt(np.mean((a-y)**2))) for name,a in p.items()})
+\end{lstlisting}
+Recorded output
+\begin{lstlisting}
+2000 {'Persistence': 0.6591619487591708, 'Linear': 0.05928639658700122, 'Quadratic NVAR': 0.0001895725998063469, 'ESN': 0.006790348393638151}
+2400 {'Persistence': 0.6663849841110641, 'Linear': 0.05945296915790211, 'Quadratic NVAR': 0.00016106768200319123, 'ESN': 0.005234994351287088}
+2800 {'Persistence': 0.6651189016070267, 'Linear': 0.05857537316387142, 'Quadratic NVAR': 0.00015519617872127272, 'ESN': 0.004986289659691298}
+\end{lstlisting}
+
+Use the same last 500 targets for every split by slicing each prediction and target array. This controls the evaluation interval. All these comparisons still supply observed histories at each step.
+\subsection{Solution with a common evaluation interval}
+For each fit, retain the predictions at target indices 3501 through 4000 inclusive. Each comparison now uses exactly 500 targets and three coordinates per target. The following calculation was run with the project script for this edition.
+\begin{lstlisting}
+for split in (2000, 2400, 2800):
+    k, y, predictions = evaluate(u, split=split)
+    assert np.array_equal(k[-500:], np.arange(3501, 4001))
+    for name, a in predictions.items():
+        residual = a[-500:] - y[-500:]
+        print(split, name, np.sqrt(np.mean(residual**2)))
+\end{lstlisting}
+\begin{center}
+\begin{tabular}{rrrrr}
+\toprule Split & Persistence & Linear & Quadratic & ESN\\\midrule
+2000 & 0.615240 & 0.049123 & 0.00011590 & 0.004360\\
+2400 & 0.615240 & 0.049224 & 0.00013211 & 0.004547\\
+2800 & 0.615240 & 0.049242 & 0.00012691 & 0.004558\\\bottomrule
+\end{tabular}
+\end{center}
+Persistence gives the same error in all three rows because the observed preceding states are identical. In the previous calculation its score changed as the split moved. That change came entirely from the choice of test observations. This provides a useful check on the alignment of the experiment.
+
+The quadratic predictor has its lowest error here at the earliest split. Extending the training segment changes the empirical distribution of states as well as the number of examples. The fitted coefficients and the scaling of the penalty can both change. The three rows share a trajectory and evaluation window, so they cannot be treated as three independent replicates.
+
+\textbf{A question for further investigation.} Would selecting the best split from this table give an unbiased final score? Selection uses information from these 500 targets. Reserve another trajectory or an untouched later interval for the final comparison if this table guides model selection.
+
+\unitstart{The Lorenz system}
+\href{https://github.com/AdamJamesSheppard/Lorenz-Attractor-}{Implementation and project record on GitHub}
+
+\section{State space and the question of predictability}
+A dynamical system is a rule specifying how a state changes with time. In the present case the state has three real-valued components, so the system evolves in $\R^3$. The Lorenz model arose as a finite-dimensional model of forced dissipative convection \cite{lorenz}; its usefulness here is that the equation is elementary to evaluate but its long-term evolution can be highly sensitive to initial conditions.
+
+For a vector field $f:\R^3\rightarrow\R^3$, consider the initial-value problem
+\begin{equation}
+ \dot u=f(u),\qquad u(0)=u_0,\qquad
+ f(x,y,z)=\begin{pmatrix}
+ \sigma(y-x)\\ x(\rho-z)-y\\ xy-\beta z
+ \end{pmatrix}.
+\end{equation}
+Because $f$ is polynomial it is locally Lipschitz, giving local existence and uniqueness. Global existence is a separate question. For positive $\sigma,\rho,\beta$, the quadratic function
+\[
+ V=\rho x^2+\sigma y^2+\sigma(z-2\rho)^2
+\]
+has derivative
+\begin{align}
+ \dot V&=2\rho x\sigma(y-x)+2\sigma y[x(\rho-z)-y]\\
+ &\quad+2\sigma(z-2\rho)(xy-\beta z)\\
+ &=-2\sigma\{\rho x^2+y^2+\beta(z-\rho)^2-\beta\rho^2\}.
+\end{align}
+The cubic terms cancel. Outside a sufficiently large ellipsoid the derivative is negative. In particular a finite trajectory cannot escape to infinity in finite time; this yields global forward existence. The computation gives a dissipative bound, not a proof of chaos.
+
+\subsection{Equilibria and symmetry}
+Setting $f=0$, the first equation implies $x=y$. The second then gives $x(\rho-1-z)=0$. For $x=0$, the third yields $z=0$. For $\rho>1$ the other two equilibria are
+\[
+ u_{\pm}=(\pm\sqrt{\beta(\rho-1)},\ \pm\sqrt{\beta(\rho-1)},\ \rho-1).
+\]
+The map $(x,y,z)\mapsto(-x,-y,z)$ commutes with the flow, which explains the symmetric pair of lobes in the usual phase-space drawing. This symmetry does not mean every trajectory spends equal time in both lobes.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Latex,scale=.88]
+\draw[->,black!60] (-5,0)--(5,0) node[right]{$x$};
+\draw[->,black!60] (0,-.5)--(0,4.3) node[above]{$z$};
+\draw[dashed,muted] (-4,3.1)--(4,3.1) node[right,black]{$z=\rho-1$};
+\fill[teal] (-2.5,3.1) circle(3pt) node[above left]{$u_-$};
+\fill[teal] (2.5,3.1) circle(3pt) node[above right]{$u_+$};
+\fill[ochre] (0,0) circle(3pt) node[below right]{$u_0$};
+\draw[->,teal,thick] (-1.3,3.1) arc(0:295:1.2 and .72);
+\draw[->,teal,thick] (3.7,3.1) arc(0:295:1.2 and .72);
+\end{tikzpicture}
+\caption{Schematic $x$--$z$ projection of the equilibrium geometry. Arrows are illustrative, not a computed orbit.}
+\end{figure}
+\section{Local stability and volume contraction}
+The Jacobian is
+\[
+ Df(u)=\begin{pmatrix}
+ -\sigma&\sigma&0\\
+ \rho-z&-1&-x\\
+ y&x&-\beta
+ \end{pmatrix}.
+\]
+At the origin one eigenvalue is $-\beta$ and the other two solve
+\[
+ \lambda^2+(\sigma+1)\lambda+\sigma(1-\rho)=0.
+\]
+For $\rho>1$, the product of these two roots is negative, hence the origin is a saddle. The eigenvalues at another equilibrium, rather than the image of a trajectory, determine its local linear stability, provided no eigenvalue has zero real part.
+
+The divergence is constant:
+\[
+ \nabla\cdot f=-(\sigma+1+\beta).
+\]
+If $\Phi_t$ denotes the differentiable flow, Liouville's formula applied to the tangent equation gives
+\[
+ \det(D\Phi_t)=\exp[-(\sigma+1+\beta)t].
+\]
+Thus the volume of a material region contracts exponentially. An individual state can nonetheless separate from a neighbouring state, since contraction in one direction can coexist with expansion in another.
+
+\section{Approximating the evolution}
+Let $u_k$ approximate $u(kh)$. Integrating the differential equation over $[kh,(k+1)h]$ gives
+\[
+ u_{k+1}=u_k+\int_0^h f(u(kh+s))\dd s.
+\]
+The numerical problem is to approximate this integral without already knowing the exact path.
+
+\subsection{Fourth-order Runge--Kutta}
+For the classical four-stage method,
+\begin{align*}
+ k_1&=f(u_k),&
+ k_2&=f(u_k+\tfrac h2 k_1),\\
+ k_3&=f(u_k+\tfrac h2 k_2),&
+ k_4&=f(u_k+hk_3),\\
+ u_{k+1}&=u_k+\tfrac h6(k_1+2k_2+2k_3+k_4).
+\end{align*}
+The midpoint slopes are evaluated at two distinct predicted states. The stages must each use the entire vector. On a fixed finite interval, under sufficient smoothness and bounded derivatives near the exact path, the local truncation error is $O(h^5)$ and global error is $O(h^4)$. The constants depend on the interval and the solution. The claim therefore does not guarantee a faithful individual trajectory at an arbitrarily large final time.
+
+\subsection{Adams predictor and corrector}
+A four-step formula reuses previous derivative values. Writing $f_j=f(u_j)$, the AB4 prediction is
+\[
+ \widetilde u_{k+1}=u_k+\frac h{24}(55f_k-59f_{k-1}+37f_{k-2}-9f_{k-3}).
+\]
+One AM4 correction is
+\[
+ u_{k+1}=u_k+\frac h{24}\{9f(\widetilde u_{k+1})+19f_k-5f_{k-1}+f_{k-2}\}.
+\]
+The first three points must be obtained using a suitable startup method (RK4 in this implementation). Moving forward is essential because the derivative history represents the previous time levels. Correcting one component before evaluating another changes the vector method.
+
+\begin{example}[An invariant test]
+If $x(0)=y(0)=0$, the first two components remain zero by uniqueness; the third obeys $\dot z=-\beta z$, hence $z(t)=z_0e^{-\beta t}$. This provides an exact reference independent of a numerical solver. For the scalar test equation $\dot z=\lambda z$, RK4 has amplification factor
+\[
+ R(q)=1+q+\tfrac{q^2}{2}+\tfrac{q^3}{6}+\tfrac{q^4}{24},\quad q=h\lambda.
+\]
+Comparing $R(q)$ with $e^q$ explains the fifth-order single-step defect.
+\end{example}
+
+\section{Numerical evidence and the visualisation}
+The repository comparison used initial state $(1,1,1)$, the standard parameters $(10,28,8/3)$ and final time $T=1$. DOP853 with tight tolerances served as a numerical reference \cite{scipy}. The endpoint errors were:
+\begin{center}
+\begin{tabular}{r r r}
+\toprule $h$ & RK4 & AB4--AM4\\ \midrule
+0.040 & 0.116169 & 0.579845\\
+0.020 & 0.0036704 & 0.0819582\\
+0.010 & $9.4502\,10^{-5}$ & $4.8937\,10^{-3}$\\
+0.005 & $2.5338\,10^{-6}$ & $1.6843\,10^{-4}$\\
+0.0025 & $1.7172\,10^{-7}$ & $4.9969\,10^{-6}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{loglogaxis}[xlabel={Step size $h$},ylabel={Endpoint error},legend pos=north west]
+\addplot[teal,mark=*] coordinates{(.04,.116169)(.02,.0036704)(.01,.000094502)(.005,.0000025338)(.0025,.00000017172)};
+\addlegendentry{RK4}
+\addplot[ochre,mark=square*] coordinates{(.04,.579845)(.02,.0819582)(.01,.0048937)(.005,.00016843)(.0025,.0000049969)};
+\addlegendentry{AB4--AM4}
+\end{loglogaxis}
+\end{tikzpicture}
+\caption{Previously generated finite-time comparison, plotted from the reported errors. This is a numerical comparison rather than a mathematical proof of method superiority.}
+\end{figure}
+
+A screen coordinate is a representation, not a physical dimension. For an $(x,y)$ projection on a window of width $W$ and height $H$,
+\[
+ X=W\frac{x-x_{\min}}{x_{\max}-x_{\min}},\qquad
+ Y=H\frac{y_{\max}-y}{y_{\max}-y_{\min}}.
+\]
+The inversion reflects the downward direction of screen coordinates. Drawing line segments from the previous point to the current point preserves the temporal order of the approximation.
+
+\section{Repository changes and reproduction}
+The repair to \texttt{LorenzAttractor.py} makes $h=T/N$ rather than ignoring the requested time. It advances the full vector and derivative history forwards, corrects the AB4--AM4 method, checks finite states and fixes the mapping of old and new points to the screen. Pygame remains the interactive visualisation front end; the numerical core can be imported without Pygame.
+
+The fixed-step RK4 method remains the visualisation default because it was the more accurate of the two tested methods on the stated finite-time example. The comparison is reproducible with \texttt{compare\_integrators.py}; \texttt{test\_integrators.py} exercises the invariant subspace, time accounting and coordinate projection.
+
+\note{What this establishes}{The computed trajectories and tests give evidence for the corrected implementation on defined cases. Neither the display of two lobes nor a finite grid study establishes invariant-measure convergence, a Lyapunov spectrum, a global error bound, or long-horizon pointwise predictability.}
+
+\subsection{Further study}
+Compute the two nontrivial equilibrium Jacobians and examine their eigenvalues as $\rho$ changes. Separately, integrate the tangent equation $\dot v=Df(u(t))v$ and investigate the dependence of a finite-time growth rate on integration tolerance. Keep these questions distinct from the aesthetic quality of an attractor image.
+
+
+\section{When does the origin lose stability?}
+The horizontal linearisation has trace $-(\sigma+1)$ and determinant $\sigma(1-\rho)$. Hence
+\[
+ \lambda_\pm=\frac{-(\sigma+1)\pm\sqrt{(\sigma-1)^2+4\sigma\rho}}2.
+\]
+At $\sigma=10,\rho=28$ the positive root is approximately $11.83$. An infinitesimal displacement along its eigenvector doubles in about $0.059$ time units in this linear model. A trajectory elsewhere samples a changing Jacobian.
+\subsection{Following the other equilibria}
+Write $s^2=\beta(\rho-1)$. At $(s,s,\rho-1)$ the Jacobian has rows $(-\sigma,\sigma,0)$, $(1,-1,-s)$ and $(s,s,-\beta)$. Expansion of its characteristic determinant gives
+\[
+ \lambda^3+(\sigma+\beta+1)\lambda^2+\beta(\sigma+\rho)\lambda+2\sigma\beta(\rho-1)=0.
+\]
+For a cubic with positive coefficients $1,a,b,c$ the Routh array has first column $1,a,(ab-c)/a,c$. Stability requires $ab>c$. If $\sigma>\beta+1$ this gives the upper threshold $\rho_H=\sigma(\sigma+\beta+3)/(\sigma-\beta-1)$, about $24.74$ at the usual parameters. At equality the polynomial factors as $(\lambda+a)(\lambda^2+b)$. The imaginary pair leaves nonlinear stability at equality unresolved by linearisation.
+\subsection{Check your reasoning}
+How long will an explicit RK method take to leave the origin if started there exactly? Every stage derivative vanishes. Even at $\rho=28$ the numerical solution stays at the origin. To observe the instability, introduce a displacement along the growing eigenvector and compare two small amplitudes over the same short interval.
+
+
+\section{Practical investigation}
+Run these cells from the root of the linked project. The accompanying \href{https://github.com/AdamJamesSheppard/Lorenz-Attractor-/blob/main/Tutorial.ipynb}{Jupyter notebook} includes the rendered plot and regression checks.
+
+\subsection{Prediction and initial conditions}
+Set the initial state explicitly so every run solves the same problem. At $(1,1,1)$ the initial derivative is $(0,26,-5/3)$. Verify this before interpreting a plot.
+
+\begin{lstlisting}
+import sys, subprocess, tempfile
+from pathlib import Path
+import numpy as np
+import matplotlib.pyplot as plt
+from LorenzAttractor import Lorenz
+from compare_integrators import comparison
+model=Lorenz()
+v=[f(1,1,1,0) for f in (model.xt,model.yt,model.zt)]
+print(v)
+np.testing.assert_allclose(v,[0,26,-5/3])
+\end{lstlisting}
+Recorded output
+\begin{lstlisting}
+[0, 26, -1.6666666666666665]
+\end{lstlisting}
+
+\subsection{Constructing the figure}
+The comparison script uses a tight DOP853 reference at time one. Keep its generated SVG in a temporary folder. A log scale lets us read multiplicative changes.
+
+\begin{lstlisting}
+fig,ax=plt.subplots(figsize=(8,4),layout="constrained")
+with tempfile.TemporaryDirectory() as d:
+    errors=comparison(Path(d)/"comparison.svg")
+h=1/np.array([25,50,100,200,400])
+for method,e in errors.items():
+    ax.loglog(h,e,"o-",label=method)
+ax.set(xlabel="Step size",ylabel="Endpoint error")
+ax.legend(fontsize=8)
+ax.grid(alpha=.2)
+plt.show()
+\end{lstlisting}
+
+\subsection{Checking the result}
+If $E(h)=Ch^p$, dividing two errors removes the unknown constant. Each pair gives its own estimate of the exponent.
+
+\begin{lstlisting}
+for method,e in errors.items():
+    print(method,np.log2(np.array(e[:-1])/e[1:]))
+\end{lstlisting}
+Recorded output
+\begin{lstlisting}
+Runge_Kutta_Approximation [4.9841336  5.27946787 5.22098812 3.88312479]
+PredictorCorrector [2.82270573 4.06588892 4.86074769 5.0749292 ]
+\end{lstlisting}
+
+A single pair can give an order higher than four when leading error terms cancel. Repeat at a second final time with a fresh reference to check whether the effect persists.
+\unitstart{Reservoir memory}
+\href{https://github.com/AdamJamesSheppard/EchoStateNetwork}{Implementation and project record on GitHub}
+
+\section{A dynamical system with memory}
+A feedforward model gives an output from a single input vector. A recurrent model introduces a state variable whose evolution depends on previous states and current inputs. In a reservoir network the internal weights are usually fixed, while the output map is learnt from examples. This is convenient where the task requires memory of a time series rather than a static input--output relation.
+
+Write $r_n\in\R^q$, $u_n\in\R^d$ and $z_n\in\R^p$. One leaky formulation is
+\[
+r_{n+1}=(1-\alpha)r_n+\alpha\tanh(Ar_n+Bu_n+b),
+\quad \widehat z_{n+1}=W\begin{pmatrix}1\\u_n\\r_{n+1}\end{pmatrix}.
+\]
+Here $A$ couples reservoir units, $B$ injects observations and $\alpha$ determines the rate at which internal state is replaced. The formula describes a standard model family; implementations vary in the exact readout features, indexing, biases and leak convention.
+
+\section{Memory, contraction and washout}
+Suppose two reservoir states are supplied with identical subsequent inputs. Since the derivative of $\tanh$ has magnitude at most one, the componentwise activation is 1-Lipschitz in Euclidean norm. We obtain
+\[
+\norm{r_{n+1}-s_{n+1}}\le
+(1-\alpha+\alpha\norm A_2)\norm{r_n-s_n}.
+\]
+When $\norm A_2<1$, the initial-state difference decays geometrically. This is a sufficient condition for the echo-state property, under bounded input histories and the stated recurrence. A stable-looking simulation does not establish that property, and normalising spectral radius is a heuristic unless further conditions justify it.
+
+The scalar linear reservoir $r_{n+1}=a r_n+u_n$, $|a|<1$, gives a transparent calculation:
+\[
+r_n=a^nr_0+\sum_{j=0}^{n-1}a^j u_{n-1-j}.
+\]
+The coefficient $a^j$ describes memory of the input $j$ steps in the past. Long memory is associated with slow decay, which may be undesirable when the signal changes quickly.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[xlabel={Lag $j$},ylabel={Memory coefficient $a^j$},xmin=0,xmax=20,ymin=0,ymax=1.05,legend pos=north east]
+\addplot[teal,thick,domain=0:20,samples=80]{.5^x};\addlegendentry{$a=0.5$}
+\addplot[ochre,thick,domain=0:20,samples=80]{.9^x};\addlegendentry{$a=0.9$}
+\end{axis}
+\end{tikzpicture}
+\caption{Analytic memory decay in a scalar linear reservoir. A nonlinear reservoir can behave differently.}
+\end{figure}
+
+\section{The learning problem}
+Let $X$ contain the collected reservoir feature columns after an initial washout and $Y$ contain target columns. The least-squares readout solves
+\[
+\min_W \norm{WX-Y}_F^2+\lambda\norm W_F^2.
+\]
+For positive $\lambda$, the unique solution satisfies $W(XX\trans+\lambda I)=YX\trans$. Solving the linear system is normally more reliable than explicitly inverting the Gram matrix. A large reservoir is not necessarily advantageous: the feature matrix can become ill-conditioned, and a fixed amount of training data may constrain the effective dimension.
+
+\begin{example}
+For one feature with observations $X=(1,2)$ and targets $Y=(2,3)$, the ridge coefficient is
+\[
+ w=\frac{1\cdot2+2\cdot3}{1^2+2^2+\lambda}=\frac8{5+\lambda}.
+\]
+At $\lambda=1$ the coefficient equals $4/3$. The penalty shrinks the coefficient and changes the prediction for a new input of value 3 to 4.
+\end{example}
+
+\section{Delayed dynamics as a benchmark}
+The commonly used Mackey--Glass model is a delay differential equation \cite{mackey}:
+\[
+\dot x(t)=\frac{\beta x(t-\tau)}{1+x(t-\tau)^m}-\gamma x(t).
+\]
+An initial scalar alone is insufficient to solve the equation: a history on $[-\tau,0]$ is needed. The delayed feedback can yield complex oscillatory dynamics. A reservoir approximating samples needs memory over a suitable time range, and benchmark results depend on the chosen history, delay, sampling interval, parameters and forecast horizon.
+
+The historic implementation also contains a recursive nonlinear sequence example. It should be described according to the recurrence actually enacted by the code rather than assuming it is a particular standard NARMA benchmark. Different recurrences, sequence lengths and normalisations can materially change error scores.
+
+
+\section{Reading the C++ repository}
+The legacy implementation contains \path{ESN/ESN.cpp}, example drivers and Mackey--Glass data loading. The earlier maintenance changed hard-coded paths into portable inputs and added explicit handling for incomplete or non-finite data. Those changes address reproducibility and error handling while retaining the historical algorithm. The C++ numerical build was not verified because the required Eigen dependency was unavailable in the testing environment. Consequently this chapter presents mathematical foundations and the structure of the implementation; it does not claim a new measured ESN benchmark.
+
+The original source contains third-party attribution. It is retained; this educational companion does not claim authorship of the original implementation or supersede its licence.
+\section{Exercises for a reliable experiment}
+\begin{enumerate}
+\item Derive the ridge equations for an unpenalised intercept by centring the feature and target columns.
+\item Show why choosing $a=1$ in the scalar recurrence removes decay of differences due to initial state.
+\item Compare chronological one-step and autonomous forecast error on the same held-out history, with separate training scales. State the sampling interval and exact delayed equation.
+\end{enumerate}
+
+
+\section{How much memory does a reservoir retain?}
+Let the inputs be independent and centred with variance one. For $|a|<1$ the stationary solution $r_n=\sum_{j\ge0}a^ju_{n-1-j}$ exists in mean square since the squared coefficients are summable. Its variance is $1/(1-a^2)$ and its covariance with the input at lag $j$ is $a^j$. The best linear reconstruction coefficient is $(1-a^2)a^j$. The explained fraction is
+\[
+ M_j=(1-a^2)a^{2j},\qquad \sum_{j=0}^\infty M_j=1.
+\]
+Increasing $a$ towards one spreads information across more lags. At $a=0.9$ the latest input has explained fraction $0.19$. At zero it is recovered exactly, with all earlier information lost.
+\subsection{Transient amplification}
+Take $A=\left(\begin{smallmatrix}1/2&10\\0&1/2\end{smallmatrix}\right)$. Both eigenvalues are $1/2$. Acting on the second unit vector gives $(10,1/2)$. Writing $A=I/2+N$, $N^2=0$, the binomial theorem gives $A^k=2^{-k}I+k2^{1-k}N$. The transient eventually decays.
+\subsection{Worked washout calculation}
+If the recurrence contracts by at most $0.95$ and the initial distance is at most two, ensuring $2(0.95)^k\le10^{-3}$ requires $k\ge149$. The logarithm in the denominator is negative, reversing the inequality. This guarantee requires a proven contraction bound.
+
+\unitstart{Forecast evaluation}
+\href{https://github.com/AdamJamesSheppard/Multivariate-Time-Series-Analysis}{Implementation and project record on GitHub}
+
+\section{A time series is an ordered experiment}
+Let $\{Y_t\}_{t\in\mathbb Z}$ be a stochastic process, with observed realisation $y_1,\ldots,y_T$. A prediction must be defined with respect to the information available at its forecast origin. For a one-step forecast, $\widehat Y_{t\mid t-1}$ is measurable with respect to $\mathcal F_{t-1}$, the sigma-algebra of observations and covariates available by time $t-1$. For an $h$-step forecast the analogous information is $\mathcal F_{t-h}$.
+
+Under squared-error loss, the optimal $\mathcal F_{t-1}$-measurable forecast is $\E[Y_t\mid\mathcal F_{t-1}]$ when $Y_t\in L^2$. Indeed, for any feasible $g$,
+\begin{align}
+ \E[(Y_t-g)^2]&=\E[(Y_t-\mu)^2]+\E[(\mu-g)^2],\\
+ \mu&=\E[Y_t\mid\mathcal F_{t-1}],
+\end{align}
+because the cross term vanishes by the defining property of conditional expectation. This is an exact risk decomposition, not a guarantee for a fitted model from finite data.
+
+\section{Stationarity and dependence}
+Weak stationarity requires a constant mean $\mu$ and covariance $\gamma(h)=\Cov(Y_t,Y_{t+h})$ depending only on lag. It does not require independent observations. The autocorrelation function is $\rho(h)=\gamma(h)/\gamma(0)$ when $\gamma(0)>0$.
+
+An AR(1) model is
+\[
+ Y_t-\mu=\phi(Y_{t-1}-\mu)+\epsilon_t,\quad
+ \E\epsilon_t=0,\quad\Var(\epsilon_t)=\sigma^2.
+\]
+For independent innovations and $\abs{\phi}<1$, the causal stationary solution is
+\[
+ Y_t-\mu=\sum_{j=0}^{\infty}\phi^j\epsilon_{t-j}
+\]
+with convergence in $L^2$, since $\sum_j\phi^{2j}<\infty$. The variance and autocovariance are
+\[
+ \gamma(0)=\frac{\sigma^2}{1-\phi^2},\qquad
+ \gamma(h)=\phi^{|h|}\gamma(0).
+\]
+At $\phi=1$ the stationary argument fails. Testing a unit-root null is not the same as testing for the absence of all trend, seasonality or structural change; the regression specification and lag choices affect interpretation.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[xlabel={Lag $h$},ylabel={Autocorrelation $\rho(h)$},xmin=0,xmax=12,ymin=-.9,ymax=1.05,legend pos=north east]
+\addplot[teal,mark=*,domain=0:12,samples=13]{.8^x};\addlegendentry{$\phi=0.8$}
+\addplot[ochre,mark=square*] coordinates{(0,1)(1,-.6)(2,.36)(3,-.216)(4,.1296)(5,-.07776)(6,.046656)(7,-.0279936)(8,.01679616)(9,-.010077696)(10,.0060466176)(11,-.0036279706)(12,.002176782)};
+\addlegendentry{$\phi=-0.6$}
+\end{axis}
+\end{tikzpicture}
+\caption{Exact AR(1) autocorrelation under the stated stationary innovation model. Positive and negative feedback produce different signs of temporal dependence.}
+\end{figure}
+
+\section{A regularised autoregressive baseline}
+For one observed series, construct a lag vector
+\[
+ x_t=(y_{t-1},\ldots,y_{t-p})\trans .
+\]
+After fitting centring, scaling and any imputation only on training observations, form a matrix $X$ of eligible training rows. Ridge regression computes
+\[
+ \widehat\beta=\operatorname*{arg\,min}_{\beta}\{\norm{y-X\beta}_2^2+\alpha\norm{\beta}_2^2\}
+\]
+for $\alpha>0$. If the intercept is treated separately, the normal equations for the centred problem give
+\[
+ (X\trans X+\alpha I)\widehat\beta=X\trans y .
+\]
+Because $v\trans(X\trans X+\alpha I)v=\norm{Xv}^2+\alpha\norm v^2>0$ for nonzero $v$, the system has a unique solution. The penalty trades fitting error against coefficient magnitude; it does not automatically select the right number of lags.
+
+A multivariate extension uses lagged vectors $Z_{t-j}\in\R^d$:
+\[
+ Z_t=c+\sum_{j=1}^{p}A_jZ_{t-j}+\epsilon_t.
+\]
+The coefficient count grows as $pd^2$ before intercepts, making regularisation, sample size and contemporaneous availability important. The revised code is deliberately a univariate baseline for CO, not a reproduction of the historic multivariate experiment.
+
+\section{Evaluation and leakage}
+For a chronological boundary $T_{\mathrm{cut}}$, training targets have indices $t<T_{\mathrm{cut}}$ and test targets $t\geq T_{\mathrm{cut}}$. Training preprocessing must not inspect the latter targets. Consider imputing missing values using an overall median $\widetilde m$. If the test distribution shifts, this median contains information about the future; even if the model never directly sees the test targets, the preprocessing function does.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Latex]
+\draw[->,thick] (0,0)--(12.5,0) node[right]{time};
+\fill[teal!25] (0,.25) rectangle (7,1.1);
+\fill[ochre!25] (7,.25) rectangle (12,1.1);
+\node at (3.5,.68){Fit imputer, scaler, model};
+\node at (9.5,.68){Frozen model};
+\draw[dashed,thick] (7,-.4)--(7,1.5) node[above]{Boundary};
+\draw[->,teal,thick] (8.9,-.35)--(10.5,-.35) node[midway,below]{observed history};
+\fill[ochre] (10.5,0)circle(2pt);
+\end{tikzpicture}
+\caption{Chronological holdout. Later test observations may enter later one-step forecasts when they are genuinely observed, but they cannot influence fitted preprocessing.}
+\end{figure}
+A rolling one-step experiment uses observations as they arrive. An autonomous multi-step forecast substitutes earlier predictions for unobserved future lags and is a different problem. Rolling-origin cross-validation repeats the separation at multiple origins, choosing the forecast horizon to match the intended application \cite{hyndman}.
+
+\subsection{The denominator in each score}
+On $n$ aligned eligible targets define residuals $e_i=y_i-\widehat y_i$. Then
+\[
+ \mathrm{MAE}=\frac1n\sum|e_i|,\quad
+ \mathrm{MSE}=\frac1n\sum e_i^2,\quad
+ \mathrm{RMSE}=\sqrt{\mathrm{MSE}}.
+\]
+All predictors must use the same $n$ evaluation rows. RMSE has target units, MSE has squared units. The usual out-of-sample coefficient $R^2=1-\sum e_i^2/\sum(y_i-\bar y)^2$ can be negative; it is undefined for constant targets unless a special convention is declared. None is an unrestricted percentage accuracy.
+
+The persistence comparator is $\widehat y_t=y_{t-1}$. It is substantially informative for autocorrelated data. A model should provide evidence of improvement over this baseline before its added complexity is justified.
+
+\section{The corrected experiment and what remains}
+Historical notebook experiments used distribution information across the eventual split, a custom percentage score labelled as accuracy, and an inconsistent mass-unit conversion narrative. The original Madrid observations are not present in this repository, so the earlier reported performance has not been independently reproduced.
+
+The new \texttt{evaluate\_forecast.py} constructs strictly past CO lags, rejects irregular or duplicate timestamps without declaring a resampling rule, fits median imputation and scaling on the training partition, and scores ridge and persistence on identical eligible test rows. Missing targets are excluded and the exclusions are counted. \texttt{plot\_baseline.py} illustrates the method using a synthetic periodic noisy signal, not Madrid data.
+
+\begin{center}
+\begin{tabular}{lrr}
+\toprule Synthetic one-step demonstration & MAE & RMSE\\ \midrule
+Ridge & 0.1379 & 0.1678\\
+Persistence & 0.1686 & 0.2024\\ \bottomrule
+\end{tabular}
+\end{center}
+These are the previously reported synthetic scores from the fixed seed. They establish no air-quality performance claim. The prior portfolio update ran nine tests, including data-split invariance, timestamp alignment, standard metric checks and provenance.
+
+\note{Next scientific question}{If the original dataset becomes available, verify station identifiers and physical units, predeclare handling of missingness and the prediction horizon, then compare persistence, seasonal persistence, regularised autoregression and more complex models over multiple rolling origins. Do not infer causality from correlation or a forecasting coefficient alone.}
+
+
+\section{Can a good forecast simply reflect persistence?}
+Assume $Y_{t+1}=\phi Y_t+\epsilon_{t+1}$ with centred independent innovations of variance $v$, $|\phi|<1$ and the causal stationary solution. Conditioning on observations through $t$ gives optimal squared-error prediction $\phi Y_t$. Its risk equals $v$. Persistence uses $Y_t$. Orthogonality gives
+\[
+ R_{\rm pers}=v+(1-\phi)^2\frac{v}{1-\phi^2}=\frac{2v}{1+\phi}.
+\]
+At $\phi=0.98$ persistence costs only about one per cent more in squared error. At $\phi=-0.5$ it costs four times as much.
+\subsection{Changing the horizon}
+Iteration gives conditional mean $\phi^h Y_t$ and error variance $v(1-\phi^{2h})/(1-\phi^2)$. For $h=2$ adjacent errors are $\phi\epsilon_{t+1}+\epsilon_{t+2}$ and $\phi\epsilon_{t+2}+\epsilon_{t+3}$, giving covariance $\phi v$. Treating these errors as independent generally gives the wrong uncertainty.
+\subsection{When rankings reverse}
+Two methods have absolute errors $(0,0,6)$ and $(3,3,3)$. The first wins on mean absolute error, two against three. The second wins on root mean squared error, three against $\sqrt{12}$. Decide what a large miss costs before looking at the ranking.
+
+
+\section{Practical investigation}
+Run these cells from the root of the linked project. The accompanying \href{https://github.com/AdamJamesSheppard/Multivariate-Time-Series-Analysis/blob/main/Tutorial.ipynb}{Jupyter notebook} includes the rendered plot and regression checks.
+
+\subsection{Prediction and initial conditions}
+This is a synthetic hourly signal. At each forecast origin we observe all earlier values. Check the first held-out row against the last training observation.
+
+\begin{lstlisting}
+import sys, subprocess, tempfile
+from pathlib import Path
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+from evaluate_forecast import prepare,evaluate
+t=np.arange(240)
+idx=pd.date_range("2020-01-01",periods=len(t),freq="h")
+y=pd.Series(2+np.sin(t/12)+.15*np.random.default_rng(42).normal(size=len(t)),index=idx)
+cut=idx[180]
+a,b,c,d,_=prepare(y,cut,lags=12)
+print(b.index[0],b.iloc[0]["lag_1"],y.iloc[179])
+assert b.iloc[0]["lag_1"]==y.iloc[179]
+\end{lstlisting}
+Recorded output
+\begin{lstlisting}
+2020-01-08 12:00:00 2.7541392027271394 2.7541392027271394
+\end{lstlisting}
+
+\subsection{Constructing the figure}
+Compare both forecasts on identical timestamps. Persistence predicts the previous observation and provides a baseline for a smooth signal.
+
+\begin{lstlisting}
+fig,ax=plt.subplots(figsize=(8,4),layout="constrained")
+report,model=evaluate(y,cut,lags=12)
+ax.plot(t[180:],d,label="Observed")
+ax.plot(t[180:],model.predict(b),label="Ridge")
+ax.plot(t[180:],b["lag_1"],label="Persistence",alpha=.65)
+ax.set(xlabel="Hour",ylabel="Synthetic value")
+ax.legend(fontsize=8)
+ax.grid(alpha=.2)
+plt.show()
+\end{lstlisting}
+
+\subsection{Checking the result}
+Perturb a future observation by a large amount. Which prediction can change first?
+
+\begin{lstlisting}
+changed=y.copy()
+changed.iloc[190]+=10
+_,b2,_,_,_=prepare(changed,cut,lags=12)
+np.testing.assert_allclose(b.iloc[:11],b2.iloc[:11])
+print("First changed feature row",b.index[(b!=b2).any(axis=1)][0])
+print(report["model"],report["persistence"])
+\end{lstlisting}
+Recorded output
+\begin{lstlisting}
+First changed feature row 2020-01-08 23:00:00
+{'mae': 0.13786570253246969, 'mse': 0.02816490209835394, 'rmse': 0.1678240212197108, 'r2': 0.925747838869004} {'mae': 0.168646551637334, 'mse': 0.040975280172587454, 'rmse': 0.202423516846703, 'r2': 0.8919753707952536}
+\end{lstlisting}
+
+Hour 190 supplies the first lag for hour 191. A prediction issued at hour 180 for the whole horizon would require a different evaluation because those observations are still unknown.
+\unitstart{Variational assimilation}
+\href{https://github.com/AdamJamesSheppard/HierarchialESN---NVAR---4DVAR}{Implementation and project record on GitHub}
+
+\section{A common state-space formulation}
+Let $x_k$ denote a physical state, $F_k$ a transition map and $y_k$ a noisy observation. A strong-constraint model writes
+\[
+x_{k+1}=F_k(x_k),\qquad y_k=H_k(x_k)+\varepsilon_k.
+\]
+The forecast map may be a numerical solution of known dynamics, a fitted map such as NVAR, or a reservoir model whose recurrent states are included in the augmented state. Observations may be incomplete and irregular. The assimilation problem is to estimate the state from what has actually been observed.
+
+\section{Hierarchical features and recurrent memory}
+In a two-layer reservoir, for example, 
+\begin{align*}
+r^{(1)}_{k+1}&=(1-\alpha_1)r^{(1)}_k+\alpha_1\tanh(A_1r^{(1)}_k+B_1x_k),\\
+r^{(2)}_{k+1}&=(1-\alpha_2)r^{(2)}_k+\alpha_2\tanh(A_2r^{(2)}_k+B_2r^{(1)}_{k+1}).
+\end{align*}
+Different leak parameters can make the layers respond at different time scales. The readout can use both reservoir states, alongside polynomial features of delays. A typical training problem is ridge regression: the model is linear in its fitted readout, although the transformations preceding that readout are nonlinear. For a $d$-dimensional signal and $s$ lags, including all quadratic products adds $ds(ds+1)/2$ terms.
+
+The apparent increase in expressive power has a cost: redundancy and correlation of features can degrade conditioning. Hyperparameters need to be selected without access to the test interval. Gauthier et al.\ \cite{gauthier} describe a polynomial alternative to a randomly driven reservoir.
+
+\section{From Bayes' formula to 4D-Var}
+Assume the background $x_b$ is the mean of a Gaussian prior with covariance $B$ positive definite, and conditional observation errors are independent Gaussian with covariances $R_k$ positive definite. Let $x_k(x_0)$ be generated from the initial state. The posterior density for $x_0$ is proportional to
+\[
+ \exp\left[-\tfrac12(x_0-x_b)\trans B^{-1}(x_0-x_b)
+ -\tfrac12\sum_{k=0}^N e_k\trans R_k^{-1}e_k\right],
+\quad e_k=H_k(x_k(x_0))-y_k.
+\]
+Maximising this density is equivalent to minimising the negative logarithm $J$. This is the strong-constraint variational approach \cite{courtier}. The constraint presumes the forecast model is adequate over the assimilation window; weak-constraint formulations introduce model discrepancy as an additional variable.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[>=Latex,node distance=21mm,
+ b/.style={draw=ink,rounded corners,fill=teal!6,minimum width=14mm,minimum height=9mm}]
+\node[b](x0){$x_0$};\node[b,right=of x0](x1){$x_1$};\node[b,right=of x1](x2){$x_2$};\node[b,right=of x2](x3){$x_3$};
+\foreach \i in {0,1,2,3}{\node[b,below=11mm of x\i](y\i){$y_\i$};\draw[->,ochre,thick](x\i)--(y\i);}
+\draw[->,teal,thick](x0)--node[above]{$F_0$}(x1);
+\draw[->,teal,thick](x1)--node[above]{$F_1$}(x2);
+\draw[->,teal,thick](x2)--node[above]{$F_2$}(x3);
+\draw[<- ,ink,dashed,thick] (x0.north) to[bend left=30] node[above,font=\small]{Adjoint sensitivities} (x3.north);
+\end{tikzpicture}
+\caption{Observations across a window constrain the initial state through the forecast map. Gradient information is propagated backwards.}
+\end{figure}
+
+\section{Derivation of the adjoint gradient}
+Assume all maps are differentiable. Define $A_k=DF_k(x_k)$, $C_k=DH_k(x_k)$, and $g_k=C_k\trans R_k^{-1}(H_k(x_k)-y_k)$. Under an initial perturbation $\delta x_0$, the tangent perturbation is $\delta x_{k+1}=A_k\delta x_k$. The variation of the objective is
+\[
+\delta J=\big[B^{-1}(x_0-x_b)\big]\trans\delta x_0+
+\sum_{k=0}^N g_k\trans\delta x_k.
+\]
+Set $\lambda_N=g_N$ and recurse $\lambda_k=g_k+A_k\trans\lambda_{k+1}$. Substitution cancels intermediate perturbations and yields
+\[
+ \nabla J=B^{-1}(x_0-x_b)+\lambda_0.
+\]
+The result avoids explicitly constructing the full Jacobian of every state with respect to the initial state. A recurrent model needs derivatives through its extended state, including any delay variables. For nonlinear dynamics the cost can have multiple local minima; a gradient-based method does not guarantee a global minimiser.
+
+\section{Worked example: a single unknown initial value}
+Consider $x_k=a^kx_0$, observations $y_k=x_k+\varepsilon_k$, background $b$, variance $B>0$ and observation variance $R>0$. Setting the derivative of the quadratic objective to zero gives
+\[
+x_0^*=\frac{b/B+\sum_k a^k y_k/R}{1/B+\sum_k a^{2k}/R}.
+\]
+The denominator is strictly positive. Adding a measurement increases the precision by $a^{2k}/R$, under the assumed model. If $a=0$, observations at times $k\ge1$ contain no information about $x_0$. This illustrates why the observation operator and dynamics together determine observability.
+
+\section{What the archive supports}
+This repository preserves a large notebook archive and an accompanying PDF. The earlier maintenance added a guide to the different methodologies; the original binary archive was retained and was not rerun or independently verified. The present chapter therefore develops the relevant mathematical framework and makes no numerical claim about the archived experiment.
+
+A future comparison should report whether the target is one-step prediction, free-running forecast, reconstruction under partial observation, or posterior-state estimation. Compare classical forecast and assimilation baselines under the same observation schedule and noise. Verify gradients against directional finite differences, evaluate multiple initial guesses and report performance on an independent window. Such a comparison would allow a conclusion about the contribution of each method.
+
+
+\section{Can one instrument recover two coordinates?}
+Take constant velocity motion with readings $y_0=p$ and $y_1=p+hv$. Velocity follows by subtraction if $h\ne0$. The observation matrix is
+\[
+ {\cal O}=\begin{pmatrix}1&0\\1&h\end{pmatrix}.
+\]
+Its determinant is $h$. With independent measurement errors of variance $s^2$, the variance of $(y_1-y_0)/h$ is $2s^2/h^2$. Halving the interval increases this variance fourfold.
+\subsection{Where the curvature comes from}
+The linear Hessian is $B^{-1}+{\cal O}^{\mathsf T}R^{-1}{\cal O}$. Its quadratic form in direction $v$ equals the prior precision in that direction plus the squared weighted change in observations. If $\mathcal O v=0$ the data supply no curvature there. A positive definite prior can still select a unique solution.
+\subsection{Checking an adjoint by hand}
+Let $J(x)=(x-1)^2/2+(x^2-4)^2/2$. The observation derivative gives $J'(x)=x-1+2x(x^2-4)$. At $x=1$ this is $-6$. Direct expansion gives the centred quotient $-6+2\delta^2$ for perturbation $\delta$. Halving $\delta$ divides the discrepancy by four until cancellation dominates. Omitting the chain rule factor gives $-3$ and the discrepancy persists under refinement.
+
+
+\clearpage
 \begin{thebibliography}{99}
 \bibitem{gauthier} D. J. Gauthier, E. Bollt, A. Griffith and W. A. S. Barbosa (2021). Next generation reservoir computing. \emph{Nature Communications}, 12, 5564. \href{https://doi.org/10.1038/s41467-021-25801-2}{DOI: 10.1038/s41467-021-25801-2.}
 \bibitem{mackey} M. C. Mackey and L. Glass (1977). Oscillation and chaos in physiological control systems. \emph{Science}, 197, 287--289. \href{https://doi.org/10.1126/science.267326}{DOI: 10.1126/science.267326.}
 \bibitem{lorenz} E. N. Lorenz (1963). Deterministic nonperiodic flow. \emph{Journal of the Atmospheric Sciences}, 20, 130--141. \href{https://journals.ametsoc.org/view/journals/atsc/20/2/1520-0469_1963_020_0130_dnf_2_0_co_2.xml}{Original article.}
 \bibitem{scipy} SciPy documentation. \emph{solve\_ivp}: adaptive numerical initial-value solvers, including DOP853. \url{https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.solve_ivp.html}.
+\bibitem{hyndman} R. J. Hyndman and G. Athanasopoulos. \emph{Forecasting: Principles and Practice}, third edition. OTexts. \url{https://otexts.com/fpp3/tscv.html}.
+\bibitem{sklearn} scikit-learn documentation. \emph{Common pitfalls and recommended practices}, including leakage and pipelines. \url{https://scikit-learn.org/stable/common_pitfalls.html}.
+\bibitem{kalman} R. E. Kalman (1960). A new approach to linear filtering and prediction problems. \emph{Journal of Basic Engineering}, 82, 35--45. \href{https://doi.org/10.1115/1.3662552}{DOI: 10.1115/1.3662552.}
+\bibitem{ss} S. S\"arkk\"a and L. Svensson (2023). \emph{Bayesian Filtering and Smoothing}, second edition. Cambridge University Press. \href{https://doi.org/10.1017/9781108917407}{DOI: 10.1017/9781108917407.}
+\bibitem{courtier} P. Courtier, J.-N. Th\'epaut and A. Hollingsworth (1994). A strategy for operational implementation of 4D-Var, using an incremental approach. \emph{Quarterly Journal of the Royal Meteorological Society}, 120, 1367--1387. \href{https://doi.org/10.1002/qj.49712051912}{DOI: 10.1002/qj.49712051912.}
 \end{thebibliography}
 \end{document}
